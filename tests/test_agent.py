@@ -103,7 +103,7 @@ def test_the_agent_changes_the_project_only_when_allowed(app, core):
 def test_cancel_stops_a_turn_and_messages_wait_their_turn(app):
     host = app.agent
     host.prompt("hello")
-    until(lambda: ready(host), what="the agent")
+    until(lambda: ready(host) and "Hello! I can see your project." in answer_text(host), what="the hello")
     host.prompt("slow")
     until(lambda: host.status == "busy", what="busy")
     host.prompt("second")                     # written while it works: sent after
