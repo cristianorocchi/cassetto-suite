@@ -58,6 +58,10 @@ run = ["node", "--test", "tests/model.test.mjs"]
 cwd = "plastico"
 
 [[tool.cassetto.checks]]
+name = "mascots"
+run = ["node", "--test", "tests/mascots.test.mjs"]
+
+[[tool.cassetto.checks]]
 name = "story page"
 run = ["node", "--test", "tests/script.test.mjs"]
 cwd = "story"

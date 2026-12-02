@@ -48,6 +48,8 @@ board/                    Board's page
 story/                    Story's page (script.js: the screenplay, tested by story/tests/script.test.mjs)
 web/shell/, web/shared/   the shell and what every page gets (bridge, theme, keys, module.css, agent panel; graph.js the node graph, expr.js;
                           vendor/modern-screenshot the shell drawn for that picture in a browser)
+  web/shared/mascots/     the mascots over the shell: engine.js (their world, no DOM: tests/mascots.test.mjs), sprites.js (drawings,
+                          kinds), lines.js (what they say), settings.js (Settings › Mascots, localStorage), mascots.js (draws them)
 tests/                    the suite's tests; plastico/tests/ Plastico's (Python and node)
 ```
 
@@ -58,6 +60,7 @@ uv run cassetto                                   # the app (reopens the last pr
 uv run --group dev pytest tests plastico/tests    # every Python test (incl. the browser e2e test)
 cd plastico && node --test tests/model.test.mjs   # Plastico's page model
 cd story && node --test tests/script.test.mjs     # Story's screenplay
+node --test tests/mascots.test.mjs                # the mascots' world
 ```
 
 ## Rules for working here

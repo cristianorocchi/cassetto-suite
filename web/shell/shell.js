@@ -252,6 +252,7 @@
     'suite.find': () => (project() ? focusFind() : false),
     // the next of the four usual themes (a retro theme goes on to System; Settings › Retro themes picks those)
     'suite.theme': () => { const t = window.CassettoTheme.base; setTheme(t[(t.indexOf(window.CassettoTheme.get()) + 1) % t.length]); toast(`Theme: ${THEMES[window.CassettoTheme.get()][0]}.`); },
+    'suite.mascots': () => { const M = window.CassettoMascots; if (!M) return false; toast(M.toggle() ? 'Mascots: on.' : 'Mascots: off.'); return true; },
     'suite.next': () => cycleModule(1),
     'suite.prev': () => cycleModule(-1),
     'suite.new': () => openNew(),
@@ -457,7 +458,7 @@
       const g = out.getContext('2d'); g.scale(k, k);
       const bg = (d) => getComputedStyle(d.body).backgroundColor;
       g.drawImage(await domToCanvas(document.documentElement, { width: W, height: H, scale: 1, backgroundColor: bg(document),
-        filter: (n) => n.tagName !== 'IFRAME' }), 0, 0, W, H);
+        filter: (n) => n.tagName !== 'IFRAME' && n.id !== 'mascots' }), 0, 0, W, H);
       for (const f of document.querySelectorAll('iframe')) {
         const r = f.getBoundingClientRect(), d = f.contentDocument;
         if (f.hidden || !d || !d.body || r.width < 2 || r.height < 2) continue;
@@ -1645,6 +1646,7 @@
     keys: 'M1.8 4.5h12.4v7H1.8z M4 6.8h.01 M6.5 6.8h.01 M9 6.8h.01 M11.5 6.8h.01 M5 9.3h6',
     search: 'M7 2.8a4.2 4.2 0 1 0 0 8.4 4.2 4.2 0 0 0 0-8.4Z M10.2 10.2l3.3 3.3',
     retro: 'M1.8 3.8h12.4v8.4H1.8z M4.6 8a1.2 1.2 0 1 0 0 .01 M11.4 8a1.2 1.2 0 1 0 0 .01 M5.8 8h4.4 M4.2 12.2l1-2h5.6l1 2',
+    mascots: 'M4 4.5h8a1.5 1.5 0 0 1 1.5 1.5v4.5a1.5 1.5 0 0 1-1.5 1.5H4a1.5 1.5 0 0 1-1.5-1.5V6A1.5 1.5 0 0 1 4 4.5z M6 7v2 M10 7v2 M5.5 12v2 M10.5 12v2',
     reset: 'M3 8a5 5 0 1 0 1.5-3.6 M3 2.8v2.4h2.4',
     plus: 'M8 3.5v9M3.5 8h9',
     lock: 'M4.5 7.2h7v6h-7z M6 7.2V5.4a2 2 0 0 1 4 0v1.8',
@@ -1691,6 +1693,7 @@
       };
       tab('look', 'Appearance', SI.look);
       tab('retro', 'Retro themes', SI.retro);
+      tab('mascots', 'Mascots', SI.mascots);
       tab('keys', 'Keyboard shortcuts', SI.keys);
       tab('games', 'Games', SI.search);
       const nf = el('div', 'set-nav-foot', `Cassetto ${versionLabel()}`); nf.title = appVersion(); nav.append(nf);
@@ -1703,7 +1706,7 @@
     function box() { return $('#modal-box'); }
     function go(id) {
       stopRec(); ST.pending = null; ST.note = null;
-      ST.pane = ['look', 'retro', 'games'].includes(id) ? id : 'keys'; lsSet('cassetto:settings-pane', ST.pane);
+      ST.pane = ['look', 'retro', 'mascots', 'games'].includes(id) ? id : 'keys'; lsSet('cassetto:settings-pane', ST.pane);
       buildPane();
     }
     function navState() {
@@ -1712,6 +1715,7 @@
       bd.textContent = n ? String(n) : ''; bd.hidden = !n; bd.title = n ? `${n} changed from the defaults` : '';
       navBtns.look.querySelector('.set-badge').hidden = true;
       navBtns.retro.querySelector('.set-badge').hidden = true;
+      navBtns.mascots.querySelector('.set-badge').hidden = true;
       navBtns.games.querySelector('.set-badge').hidden = true;
     }
     function paneHead(title, sub) { const h = el('header', 'set-head'); h.append(el('h3', '', title), el('p', '', sub)); return h; }
@@ -2049,7 +2053,15 @@
     function buildPane() {
       paneBox.textContent = ''; listBox = null; search = null; resetAllBtn = null;
       navState();
-      if (ST.pane === 'look') buildLook(); else if (ST.pane === 'retro') buildRetro(); else if (ST.pane === 'games') buildGames(); else buildKeys();
+      if (ST.pane === 'look') buildLook(); else if (ST.pane === 'retro') buildRetro(); else if (ST.pane === 'mascots') buildMascots();
+      else if (ST.pane === 'games') buildGames(); else buildKeys();
+    }
+    /* --- the mascots (/shared/mascots/mascots.js draws this page) */
+    function buildMascots() {
+      paneBox.append(paneHead('Mascots', 'Up to ten little helpers that walk, climb and fall on the interface while you work. Kept on this computer, for every project.'));
+      const body = el('div', 'set-body'); paneBox.append(body);
+      if (window.CassettoMascots) window.CassettoMascots.buildSettings(body);
+      else body.append(el('p', 'set-note', 'The mascots didn’t load in this window.'));
     }
     /* --- where "start from a game" looks */
     async function buildGames() {

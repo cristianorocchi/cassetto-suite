@@ -273,7 +273,25 @@ board/               Board's page (index.html, app.css, app.js)
   screen effects (scanlines, glow, dither) off. They are one stylesheet, `web/shared/retro.css`: each theme
   sets every token the modules read (so Plastico's 3D view follows too) and restyles the shell's parts; its
   fonts are in `web/shared/fonts` (OFL, `RETRO-FONTS-OFL.txt`).
-- **Settings** (the gear at the top right, Ctrl+,) holds the theme, the retro themes and the **keyboard shortcuts**.
+- **Mascots.** Up to ten little helpers that live on the interface while you work (`web/shared/mascots/`). They
+  walk on the top edges of buttons, cards, columns and panels (in the shell and in the module page on screen), fall
+  when the edge they stand on goes away, climb the sides of the window and of tall panels, jump from edge to edge,
+  bump into each other (and greet, chat or argue, depending on who they are), and ride on each other's heads.
+  - Ten kinds, each with its own ways: Passetto walks, Bruco crawls up walls, Paracadute floats down, Ventosa climbs,
+    Lumaca keeps the agent company while it works and leaves a trail, Molla only hops, Micio sits on edges and follows
+    the pointer, Facchino goes to see where you click, Pisolo sleeps, and Briciola, a pixel crumb, follows the others.
+    Each one gets its own character (energy, temper, curiosity, sleepiness…) a little off its kind's.
+  - **Click** one: it reacts, and may tell you something the module on screen can do. Click it again and again and
+    it gets angry. **Drag** it to move it, and throw it. **Right-click** it for a small menu.
+  - They react to Cassetto: a save, a change that didn't save, the agent working and done, the module changing, a
+    click near them. They fall asleep when nobody has touched Cassetto for a while, and at night (23:00 to 6:00),
+    and tell you to go to sleep too.
+  - **Settings › Mascots** picks them: up to ten, the same kind more than once if you like, each with a name, a
+    body, eyes, an accent colour and a hat (or a ready-made look for all of them); whether they sleep at night, give
+    tips, and how much they talk. It is kept on this computer (localStorage), like the theme. Phosphor and One-bit
+    draw them in their own colours. They never stand on dialogs, menus or the bar at the top, and the agent's picture
+    of the window (`cassetto_screenshot`) leaves them out. *Show or hide the mascots* is a shortcut with no keys yet.
+- **Settings** (the gear at the top right, Ctrl+,) holds the theme, the retro themes, the mascots and the **keyboard shortcuts**.
   - Every shortcut is an action in `web/shared/keys.js`. Each action has an id (`plastico.fit`), the
     place it works (*Everywhere*, or one module) and its default keys. The pages ask
     `CassettoKeys.find(event, scope)` which action a key press means, instead of checking keys
@@ -526,6 +544,7 @@ in [CONTRIBUTING.md](CONTRIBUTING.md), with the way to do it by hand. Agents rea
 uv run --group dev python -m cassetto.contrib.checks      # every check, as the CI and /contribute run them
 uv run --group dev pytest tests plastico/tests            # the suite, the end-to-end browser test, Plastico
 cd plastico && node --test tests/model.test.mjs           # Plastico's analysis
+node --test tests/mascots.test.mjs                        # the mascots' world (tests/test_mascots_e2e.py: in a browser)
 uvx playwright install chromium                           # once, if there is no Chrome for the browser test
 ```
 

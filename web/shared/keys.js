@@ -51,6 +51,7 @@
     ['suite.agent', 'Write to the agent', ['Ctrl+L'], 'Opens the agent on the right if it is hidden'],
     ['suite.agentPanel', 'Show or hide the agent', ['Ctrl+Shift+L'], 'The column on the right, beside every module'],
     ['suite.theme', 'Switch to the next theme', [], 'System, light, dark, black'],
+    ['suite.mascots', 'Show or hide the mascots', [], 'The little helpers walking on the interface (Settings › Mascots)'],
   ]);
   add('suite', 'Modules', [
     ['suite.go.plastico', 'Go to Plastico', ['Ctrl+1']],

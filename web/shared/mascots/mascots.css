@@ -1,0 +1,64 @@
+/* The mascots (mascots.js): a layer over the whole window that only the mascots themselves catch the pointer in.
+ * Under the menus (40), the dialogs (70) and the toasts (90), over the work and the agent's column. */
+.mascots{position:fixed;inset:0;z-index:35;pointer-events:none;overflow:hidden;contain:strict}
+.mascots[hidden]{display:none}
+.mascot-defs{position:absolute;width:0;height:0}
+.mascot{position:absolute;left:0;top:0;pointer-events:none;will-change:transform}
+.mascot-svg{display:block;overflow:visible;pointer-events:none}
+.mascot-hit{pointer-events:visiblePainted;cursor:grab}
+.mascot.dragging .mascot-hit{cursor:grabbing}
+.mascot-fig{transition:none;transform-origin:0 0;transform-box:view-box}
+.mascot.landed .mascot-svg{animation:mascot-land .28s ease-out}
+@keyframes mascot-land{0%{transform:scale(1.18,.8)}60%{transform:scale(.94,1.06)}100%{transform:none}}
+.mascot-svg{transform-origin:50% 100%}
+
+.mascot-bubble{position:absolute;left:0;top:0;max-width:220px;padding:6px 10px;border-radius:12px;background:var(--surface,#FAFBFC);color:var(--ink,#14202A);
+  border:2px solid var(--ink,#14202A);font:600 12.5px/1.35 var(--f-ui,system-ui,sans-serif);box-shadow:0 2px 0 rgba(20,32,42,.18);pointer-events:none;
+  white-space:normal;text-align:center;animation:mascot-pop .18s ease-out}
+.mascot-bubble::after{content:"";position:absolute;left:50%;bottom:-7px;width:10px;height:10px;margin-left:-5px;background:inherit;
+  border-right:2px solid var(--ink,#14202A);border-bottom:2px solid var(--ink,#14202A);transform:rotate(45deg)}
+.mascot-bubble[hidden]{display:none}
+@keyframes mascot-pop{from{opacity:0;scale:.8}to{opacity:1;scale:1}}
+
+.mascot-trail{position:absolute;left:0;top:0;width:7px;height:3px;border-radius:2px;background:rgba(60,194,174,.55);pointer-events:none;animation:mascot-fade 4s linear forwards}
+@keyframes mascot-fade{to{opacity:0}}
+
+.mascot-fx text{font:700 16px Arial,sans-serif;fill:var(--c-line,#14202A)}
+.fx-zzz{animation:mascot-zzz 2.4s ease-in-out infinite}
+@keyframes mascot-zzz{0%,100%{opacity:.4;transform:translateY(2px)}50%{opacity:1;transform:translateY(-4px)}}
+.fx-float{animation:mascot-float 1.4s ease-in-out infinite}
+@keyframes mascot-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+.fx-spin{animation:mascot-spin 1s linear infinite}
+@keyframes mascot-spin{to{rotate:360deg}}
+.fx-steam{animation:mascot-steam .6s ease-out infinite alternate}
+@keyframes mascot-steam{from{opacity:.5;transform:translateY(2px)}to{opacity:1;transform:translateY(-3px)}}
+.fx-think circle{animation:mascot-dot 1.2s ease-in-out infinite}
+.fx-think circle:nth-child(2){animation-delay:.2s}.fx-think circle:nth-child(3){animation-delay:.4s}
+@keyframes mascot-dot{0%,100%{opacity:.25}50%{opacity:1}}
+.fx-pop{animation:mascot-pop .2s ease-out}
+
+/* while one is held: a sheet over everything (the module pages too) that the pointer moves over */
+.mascot-shield{position:fixed;inset:0;z-index:2147483000;cursor:grabbing;background:transparent}
+
+.mascot-menu{position:fixed;z-index:45;min-width:200px;background:var(--surface,#FAFBFC);border:1px solid var(--line,#C6D0D7);border-radius:8px;
+  box-shadow:var(--shadow,0 8px 24px rgba(0,0,0,.18));padding:5px;display:flex;flex-direction:column;pointer-events:auto;font:13px var(--f-ui,system-ui,sans-serif)}
+.mascot-menu-head{padding:6px 10px 4px;font-weight:600;color:var(--muted,#5D6D79);font-size:12px}
+.mascot-menu button{all:unset;padding:7px 10px;border-radius:6px;cursor:pointer;color:var(--ink,#14202A)}
+.mascot-menu button:hover,.mascot-menu button:focus-visible{background:var(--surface-2,#EFF3F5);outline:none}
+
+@media (prefers-reduced-motion: reduce){
+  .fx-zzz,.fx-float,.fx-spin,.fx-steam,.fx-think circle,.mascot.landed .mascot-svg{animation:none}
+}
+
+/* Settings › Mascots */
+.mascot-talk{display:flex;align-items:center;gap:12px;margin:10px 0 4px;font-size:13px;color:var(--ink-2,#3A4954)}
+.mascot-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.mascot-tools{display:flex;gap:8px;align-items:center}
+.mascot-list{display:flex;flex-direction:column;gap:8px}
+.mascot-row{display:flex;gap:12px;align-items:center;padding:8px 10px;border:1px solid var(--line,#C6D0D7);border-radius:10px;background:var(--surface,#FAFBFC)}
+.mascot-pv{flex:none;overflow:visible;background:var(--surface-2,#EFF3F5);border-radius:8px}
+.mascot-col{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1}
+.mascot-main,.mascot-parts{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.mascot-name{flex:1;min-width:120px}
+.mascot-sel{max-width:170px}
+.mascot-empty{color:var(--muted,#5D6D79);font-size:13px}
