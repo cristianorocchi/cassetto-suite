@@ -269,6 +269,10 @@ def normalize(w: dict) -> dict:
     lk = w.get("link") if isinstance(w.get("link"), dict) else {}
     w["link"] = {"connector": str(lk.get("connector") or ""), "smoke_test": str(lk.get("smoke_test") or ""),
                  "mapping": lk.get("mapping") if isinstance(lk.get("mapping"), dict) else {}}
+    # what the person says the game already does of the plan-only items (locks, when ways and scenes are open):
+    # {plan-only id: its text when marked}; a mark holds only while the item still says the same (apply.plan_only)
+    dn = w.get("done_in_game") if isinstance(w.get("done_in_game"), dict) else {}
+    w["done_in_game"] = {str(k): str(v) for k, v in dn.items() if isinstance(k, str) and k and isinstance(v, str)}
     if not w["acts"]:
         w["acts"] = [{"id": "1", "name": "", "start": ""}]
     for a in w["acts"]:

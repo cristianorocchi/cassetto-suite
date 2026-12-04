@@ -1626,10 +1626,42 @@ function godotDialog(box, report) {
     sec.append(col); wrap.append(sec);
   }
   body.append(wrap);
-  const po = b.plan_only || [];
-  if (po.length) {       // locks and states: the plan's, not in any file the connector writes
-    const d = el('details', 'plan-only'); d.append(el('summary', '', `Plan only · ${po.length}`));
-    const ul = el('ul'); for (const x of po.slice(0, 200)) ul.append(el('li', '', `${x.text}${x.reason ? ` (${x.reason})` : ''}`)); d.append(ul);
+  const po = b.plan_only || [], pd = b.done_in_game || [];
+  // locks and states: the plan's, not in any file the connector writes. The person ticks the ones the game
+  // already does (made by hand); they move to "Done in the game", until what they say changes.
+  const markDone = async (ids, done) => {
+    try {
+      if (S.dirty || S.saving) await flushSave();
+      const res = await api('POST', `/api/worlds/${S.wid}/done`, { ids, done });
+      applyBundle(res, { keepView: true });
+      box.textContent = ''; godotDialog(box);
+    } catch (e) { toast(e.message); }
+  };
+  const planList = (items, done) => {
+    const ul = el('ul');
+    for (const x of items.slice(0, 200)) {
+      const li = el('li'), lab = el('label', 'plan-mark');
+      const cb = el('input'); cb.type = 'checkbox'; cb.checked = done;
+      cb.title = done ? 'Not done in the game after all: back to the plan-only list' : 'The game already does this: mark it done';
+      cb.addEventListener('change', () => markDone([x.id], cb.checked));
+      lab.append(cb, document.createTextNode(` ${x.text}`));
+      li.append(lab);
+      if (!done && x.reason) li.append(el('span', 'files', x.reason));
+      ul.append(li);
+    }
+    return ul;
+  };
+  if (po.length) {
+    const d = el('details', 'plan-only'); d.open = true;
+    d.append(el('summary', '', `Plan only · ${po.length}`));
+    d.append(el('p', 'files', 'Builds can’t make these: make them in the game, then tick the ones it does.'));
+    d.append(planList(po, false));
+    if (po.length > 1) d.append(btn(`All ${po.length} are done in the game`, 'btn small', () => markDone(po.map((x) => x.id), true)));
+    body.append(d);
+  }
+  if (pd.length) {
+    const d = el('details', 'plan-only done'); d.append(el('summary', '', `Done in the game · ${pd.length}`));
+    d.append(planList(pd, true));
     body.append(d);
   }
   const smoke = el('div'); smoke.id = 'smoke-out'; body.append(smoke);
@@ -1934,7 +1966,7 @@ async function refresh(say) {
     const before = JSON.stringify([S.bundle.game && S.bundle.game.exits, S.bundle.game && Object.keys(S.bundle.game.scenes), S.rev, chartKey(S.bundle.charts)]);
     const after = JSON.stringify([b.game && b.game.exits, b.game && Object.keys(b.game.scenes), b.world.rev, chartKey(b.charts)]);
     if (before !== after || say) { const sel = S.sel; applyBundle(b, {}); S.sel = sel; derive(); renderPhases(); renderInspector(); refreshHighlight(); }
-    else { for (const k of ['changes', 'last_build', 'game', 'capabilities', 'plan_only']) S.bundle[k] = b[k]; }
+    else { for (const k of ['changes', 'last_build', 'game', 'capabilities', 'plan_only', 'done_in_game']) S.bundle[k] = b[k]; }
     if (say) toast(b.game ? `Read ${b.game.name} again: ${Object.keys(b.game.scenes).length} scenes, ${b.game.exits.filter((e) => e.to).length} exits.${(b.merged || []).length ? ' ' + b.merged.join(' ') : ''}` : (b.game_error || 'Reloaded.'));
   } catch (e) { if (say) toast(e.message); }
 }

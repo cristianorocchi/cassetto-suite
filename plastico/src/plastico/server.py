@@ -50,10 +50,11 @@ def world_bundle(wid: str, fresh: bool = False) -> dict:
         log: list[str] = []
         if game and store.reconcile(world, game, log):
             world = store.save(world)
-    p = apply.plan(world, game, settings=link.settings_of(world)) if game else {"changes": [], "plan_only": [], "build": None}
+    p = apply.plan(world, game, settings=link.settings_of(world)) if game else {"changes": [], "plan_only": [], "done_in_game": [], "build": None}
     last = apply.last_backup(wid)
     return {"world": world, "game": game, "game_error": r["error"] if world.get("godot") else "", "charts": _charts_source(wid),
-            "changes": p["changes"], "plan_only": p["plan_only"], "capabilities": link.capabilities(world, r),
+            "changes": p["changes"], "plan_only": p["plan_only"], "done_in_game": p["done_in_game"],
+            "capabilities": link.capabilities(world, r),
             "connectors": [c.info() for c in connectors.REGISTRY], "merged": log,
             "last_build": ({"time": last["time"], "report": last["report"]} if last else None),
             "uploads": sorted(p.stem for p in store.files_dir(wid).glob("*.jpg")) if store.files_dir(wid).exists() else []}
@@ -236,6 +237,17 @@ def api(h, method: str, path: str, q: dict):
             out = world_bundle(wid, fresh=True)
             out["report"] = report
             return h._json(out)
+        if rest == ["done"] and method == "POST":      # {ids, done}: plan-only items the game already does
+            b = h._jbody()
+            with _wlock(wid):
+                world = store.load(wid)
+                game = link.read(world)["game"]
+                try:
+                    apply.mark_done(world, game, [str(i) for i in (b.get("ids") or [])], bool(b.get("done", True)))
+                except ValueError as e:
+                    return h._err(400, str(e))
+                store.save(world)
+            return h._json(world_bundle(wid))
         if rest == ["undo-build"] and method == "POST":
             res = apply.undo_last(wid)
             out = world_bundle(wid, fresh=True)

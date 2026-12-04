@@ -273,24 +273,59 @@ board/               Board's page (index.html, app.css, app.js)
   screen effects (scanlines, glow, dither) off. They are one stylesheet, `web/shared/retro.css`: each theme
   sets every token the modules read (so Plastico's 3D view follows too) and restyles the shell's parts; its
   fonts are in `web/shared/fonts` (OFL, `RETRO-FONTS-OFL.txt`).
-- **Mascots.** Up to ten little helpers that live on the interface while you work (`web/shared/mascots/`). They
-  walk on the top edges of buttons, cards, columns and panels (in the shell and in the module page on screen), fall
-  when the edge they stand on goes away, climb the sides of the window and of tall panels, jump from edge to edge,
-  bump into each other (and greet, chat or argue, depending on who they are), and ride on each other's heads.
-  - Ten kinds, each with its own ways: Passetto walks, Bruco crawls up walls, Paracadute floats down, Ventosa climbs,
-    Lumaca keeps the agent company while it works and leaves a trail, Molla only hops, Micio sits on edges and follows
-    the pointer, Facchino goes to see where you click, Pisolo sleeps, and Briciola, a pixel crumb, follows the others.
-    Each one gets its own character (energy, temper, curiosity, sleepiness…) a little off its kind's.
+- **Mascots.** Up to ten little helpers that live on the interface while you work (`web/shared/mascots/`).
+  - **Everything is solid to them.** Every card, text block, button, column, panel and scene is a box: they stand
+    on its top, bump into its sides (and step up, climb or hop over), hit their heads on its underside, and never walk
+    through it. Columns and panels are open boxes: they stand on them and hop in. They fall when what they stand on
+    goes away, and come in again from the top when another module comes on screen.
+  - **Dense text is one block.** Lines of text close together (a column of cards, a paragraph) are one solid block to
+    them, so nobody gets lifted up it line by line. Briciolas are small enough to slip in between the lines and
+    stand on any of them; Passetto climbs a block like that from the side, line by line, up to its top.
+  - **Each module has its own** (`mascots/modules.js`): in Plastico the scenes; in Puzzle Charts the steps (a step
+    with a problem gets a worried visitor, a new link a cheer, the step being played a sitter); in Story the cards
+    (one walks along the line being said); in Characters the portrait (someone sits on it); in Assets the tiles
+    (files you drop in are brought by Facchino, in a box); on the Board the columns and cards (a card dropped in
+    Done gets a cheer, a late one a worried look).
+  - **Plastico's scenes depend on the camera.** At an angle, each scene's top is a surface they walk across freely,
+    in perspective, smaller far away and hidden behind the blocks in front; seen from above (Map view, or the camera
+    nearly overhead) each scene is an edge they walk along, like everywhere else. They go from one to the other
+    smoothly, and keep their spot on a scene while the camera turns.
+  - **Passetto leads.** The first Passetto in your list is the band's lead (Settings › Mascots marks it *Leads
+    the band*). It does the most and has a mind of its own: sometimes it is busy (reading a book on a card,
+    knocking on a box to see what's inside, climbing text), sometimes it wants the others (chats, tags them and
+    gets tagged back, high-fives, wakes up whoever's dozing) and sometimes it wants you (follows the pointer,
+    waves when it rests on it, jumps for it, ducks out of the way of a fast one, comes to see what you click and
+    what you start working on). It is stubborn: poke it and it may cross its arms and say no, it doesn't make way
+    when bumped, and dragged away from what it was doing it walks straight back to it. At night it stays up,
+    tired, with heavy eyes and a mug of coffee it sips from now and then, while the others sleep.
+  - Ten kinds, each with its own ways: Passetto walks (and leads), Bruco crawls up walls, Paracadute floats down, Lumaca keeps the
+    agent company while it works and leaves a trail, Molla only hops, Micio sits on edges and follows the pointer,
+    Pisolo sleeps, and:
+    - **Ventosa** has suckers: it sticks to the side of whatever it jumps at, climbs it, and hangs from the underside
+      of things, swinging (push it with the pointer), moving along hand over hand and pulling itself up.
+    - **Briciolas** flock: together they keep close but not on top of each other and go the same way, wait for each
+      other at the end of an edge, and jump down together.
+    - **Facchino** helps with what you are doing: it comes to the card or scene you pick and has a look, sits by the
+      field you are writing in with a pencil, carries what you drag (it holds it up while you move it), and brings
+      files dropped in Assets. It leaps over everything in the way when it has to.
   - **Click** one: it reacts, and may tell you something the module on screen can do. Click it again and again and
-    it gets angry. **Drag** it to move it, and throw it. **Right-click** it for a small menu.
+    it gets angry. **Drag** it to move it, and throw it: held, it hangs from the pointer and swings behind the
+    motion; pushed against something solid it presses against it (and complains) instead of going in; let go once
+    the pointer has stopped, it just drops. **Thrown hard at a wall** (a side of something, or the window's) it
+    bursts into a mist of red pixels that fall, stick to walls and drip, land on the edges and on the others' heads,
+    and fade after a few seconds; it comes back from the top a few seconds later (Ventosa's suckers catch it unless
+    it comes really fast). **Right-click** it for a small menu.
   - They react to Cassetto: a save, a change that didn't save, the agent working and done, the module changing, a
-    click near them. They fall asleep when nobody has touched Cassetto for a while, and at night (23:00 to 6:00),
-    and tell you to go to sleep too.
+    click near them. They fall asleep when nobody has touched Cassetto for a while, and at night (23:00 to 6:00:
+    all but the lead), and tell you to go to sleep too.
   - **Settings › Mascots** picks them: up to ten, the same kind more than once if you like, each with a name, a
-    body, eyes, an accent colour and a hat (or a ready-made look for all of them); whether they sleep at night, give
-    tips, and how much they talk. It is kept on this computer (localStorage), like the theme. Phosphor and One-bit
-    draw them in their own colours. They never stand on dialogs, menus or the bar at the top, and the agent's picture
-    of the window (`cassetto_screenshot`) leaves them out. *Show or hide the mascots* is a shortcut with no keys yet.
+    body, eyes, an accent colour and a hat (or a ready-made look for all of them); the **palette** (Ink and cobalt, Plum,
+    Midnight, Bubblegum, Raspberry and teal or Pencil: what "from the palette" means for every part; a saved Sage
+    drawer becomes Ink and cobalt, and says so); whether they sleep at night, give tips, burst when thrown at a wall,
+    and how much they talk. It is kept on this computer (localStorage), like the theme. Every colour is in
+    `mascots/palette.js`. Phosphor and One-bit draw them in their own colours. They never stand on dialogs, menus or
+    the bar at the top, and the agent's picture of the window (`cassetto_screenshot`) leaves them out. *Show or hide
+    the mascots* is a shortcut with no keys yet.
 - **Settings** (the gear at the top right, Ctrl+,) holds the theme, the retro themes, the mascots and the **keyboard shortcuts**.
   - Every shortcut is an action in `web/shared/keys.js`. Each action has an id (`plastico.fit`), the
     place it works (*Everywhere*, or one module) and its default keys. The pages ask

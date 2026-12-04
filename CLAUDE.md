@@ -48,8 +48,10 @@ board/                    Board's page
 story/                    Story's page (script.js: the screenplay, tested by story/tests/script.test.mjs)
 web/shell/, web/shared/   the shell and what every page gets (bridge, theme, keys, module.css, agent panel; graph.js the node graph, expr.js;
                           vendor/modern-screenshot the shell drawn for that picture in a browser)
-  web/shared/mascots/     the mascots over the shell: engine.js (their world, no DOM: tests/mascots.test.mjs), sprites.js (drawings,
-                          kinds), lines.js (what they say), settings.js (Settings › Mascots, localStorage), mascots.js (draws them)
+  web/shared/mascots/     the mascots over the shell: engine.js (their world, no DOM: tests/mascots.test.mjs), collide.js (solid
+                          boxes and their edges), plane.js (surfaces seen at an angle), palette.js (every colour: the palettes),
+                          sprites.js (drawings, kinds), lines.js (what they say), modules.js (what each module's page is to them),
+                          settings.js (Settings › Mascots, localStorage), mascots.js (reads the pages, draws them)
 tests/                    the suite's tests; plastico/tests/ Plastico's (Python and node)
 ```
 

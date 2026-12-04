@@ -117,15 +117,41 @@ def plan_only(world: dict, game: dict | None, connector) -> list[dict]:
     return out
 
 
+def split_done(world: dict, items: list[dict]) -> tuple[list[dict], list[dict]]:
+    """(still to make, marked done in the game). A mark (world["done_in_game"]: {id: text}) counts only while the
+    item's text is the one marked: change the lock's key or the states and it is to make again."""
+    marks = world.get("done_in_game") or {}
+    todo, done = [], []
+    for x in items:
+        (done if marks.get(x["id"]) == x["text"] else todo).append(x)
+    return todo, done
+
+
+def mark_done(world: dict, game: dict | None, ids: list[str], done: bool = True, connector=None) -> list[str]:
+    """Marks plan-only items as done in the game (or not). Only ids of the plan-only list now; returns them."""
+    items = {x["id"]: x for x in plan_only(world, game, _connector(game, connector) if game else None)}
+    bad = [i for i in ids if i not in items]
+    if bad:
+        raise ValueError(f"Not plan-only items now: {', '.join(bad)}. They are: {', '.join(items) or 'none'}.")
+    marks = world.setdefault("done_in_game", {})
+    for i in ids:
+        if done:
+            marks[i] = items[i]["text"]
+        else:
+            marks.pop(i, None)
+    return ids
+
+
 def plan(world: dict, game: dict | None, connector=None, settings: dict | None = None) -> dict:
     """{changes: what the connector can build (each with `blocked` when it can't yet), plan_only: the rest with
     the reason, build: {on, reason}}."""
     settings = settings or {}
     if not game:
-        return {"changes": [], "plan_only": [], "build": {"on": False, "reason": "No game is linked."}}
+        return {"changes": [], "plan_only": [], "done_in_game": [], "build": {"on": False, "reason": "No game is linked."}}
     con = _connector(game, connector)
     on, why = con.build_check(Path(game["project"]), game, settings) if con else (False, "No connector reads this game.")
-    changes, rest = [], plan_only(world, game, con)
+    rest, done = split_done(world, plan_only(world, game, con))
+    changes = []
     for c in diff(world, game):
         if c["op"] != "manual" and (not con or c["op"] not in con.builds):
             ro = con.read_only_why if con else ""
@@ -136,7 +162,7 @@ def plan(world: dict, game: dict | None, connector=None, settings: dict | None =
         if c["op"] != "manual" and not on and not c.get("blocked"):
             c["blocked"] = why[:1].lower() + why[1:].rstrip(".") if why else "building is off for this game"
         changes.append(c)
-    return {"changes": changes, "plan_only": rest, "build": {"on": on, "reason": why}}
+    return {"changes": changes, "plan_only": rest, "done_in_game": done, "build": {"on": on, "reason": why}}
 
 
 def plan_changes(world: dict, game: dict | None, connector=None, settings: dict | None = None) -> list[dict]:

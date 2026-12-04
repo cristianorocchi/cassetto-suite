@@ -59,6 +59,8 @@ def browser():
 
 def open_shell(browser, url):
     page = browser.new_page(viewport={"width": 1440, "height": 900})
+    # the mascots stand on what the tests click: off, unless a test turns them on (tests/test_mascots_e2e.py)
+    page.add_init_script("if (!localStorage.getItem('cassetto:mascots')) localStorage.setItem('cassetto:mascots', '{\"on\": false}')")
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
@@ -883,9 +885,10 @@ def test_states_change_who_is_there_and_which_charts_are_active(server, browser,
     assert not errors, errors
 
 
-def test_seen_from_above_every_picture_lies_on_its_block(server, browser, home):
-    """Pictures mode: an indoor room's picture stands like a postcard; in Map view, or with the camera turned
-    to look down, it lies on its room like an outdoor scene's on its plate, and stands again when tilted."""
+def test_every_picture_lies_flat_on_its_block(server, browser, home):
+    """Pictures mode: every scene's picture lies on its own block's top face, whatever its kind or size and however
+    the camera looks: a big room's too (it used to stand up like a postcard, far taller than the room, and cover
+    the blocks behind it)."""
     from PIL import Image
     from plastico import store
     core, srv = server()
@@ -893,35 +896,35 @@ def test_seen_from_above_every_picture_lies_on_its_block(server, browser, home):
     root = core.project.path / "plastico"
     w = store.load("world", root)
     w["scenes"] = [{"id": "square", "name": "Square", "kind": "outside", "act": "1", "x": 6, "z": 3.5},
-                   {"id": "pub", "name": "Pub", "kind": "inside", "act": "1", "x": 22, "z": 2}]
+                   {"id": "pub", "name": "Pub", "kind": "inside", "act": "1", "x": 22, "z": 2},
+                   {"id": "hall", "name": "Great hall", "kind": "inside", "act": "1", "x": 40, "z": 6, "w": 12, "d": 10},
+                   {"id": "key", "name": "The key", "kind": "closeup", "act": "1", "x": 60, "z": 2}]
     store.save(w, root=root)
     files = store.files_dir("world", root)
     files.mkdir(parents=True, exist_ok=True)
-    for sid, colour in (("square", (90, 120, 160)), ("pub", (160, 110, 70))):   # a sketch for each
+    for sid, colour in (("square", (90, 120, 160)), ("pub", (160, 110, 70)), ("hall", (80, 150, 90)), ("key", (200, 190, 60))):
         Image.new("RGB", (320, 180), colour).save(files / f"{sid}.jpg", "JPEG")
     page, errors = open_shell(browser, srv.url)
     pl = frame(page, "plastico")
     # "#loading" also counts as hidden while the frame isn't laid out yet, before Plastico's script has run: wait
     # for the page itself (a slow machine, such as CI, got there first and found no window.plastico)
-    pl.wait_for_function("window.plastico && window.plastico.S.world && window.plastico.view.objs.has('pub')")
+    pl.wait_for_function("window.plastico && window.plastico.S.world && window.plastico.view.objs.has('hall')")
     pl.click("text=Pictures")
-    how = """id => { const o = window.plastico.view.objs.get(id); return o ? (o.flat ? 'flat' : o.card ? 'card' : 'none') : 'gone'; }"""
-    pl.wait_for_function(f"({how})('pub') === 'card'")
-    assert pl.evaluate(f"({how})('square')") == "flat"
-    pl.click("#z-top")                                        # the map: straight down
-    pl.wait_for_function(f"({how})('pub') === 'flat'")
-    pl.click("#z-top")                                        # tilted again: the postcard is back
-    pl.wait_for_function(f"({how})('pub') === 'card'")
-    pl.wait_for_function("!window.plastico.view.anim")      # the camera has settled
+    how = """() => [...window.plastico.view.objs.values()].map((o) => [o.S.id, o.flat ? 'flat' : 'none', !!o.block.material[2].map, o.g.children.some((c) => c.isMesh && c !== o.block)])"""
+    ids = ["square", "pub", "hall", "key"]
+    pl.wait_for_function(f"({how})().every(([, f, map]) => f === 'flat' && map)")
+    seen = pl.evaluate(how)
+    assert sorted(x[0] for x in seen) == sorted(ids)
+    assert not any(x[3] for x in seen), "nothing standing on a block besides it"
     turn = "phi => { const v = window.plastico.view; v.restoreCamera({ ...v.cameraState(), phi }); }"
-    pl.evaluate(f"({turn})(0.2)")                              # turned by hand to look down
-    pl.wait_for_function(f"({how})('pub') === 'flat'")
-    pl.evaluate(f"({turn})(0.37)")                             # a little less steep: no flicker, still flat
+    for phi in (0.2, 0.8, 1.3):                              # down, tilted, almost level
+        pl.evaluate(f"({turn})({phi})")
+        pl.wait_for_timeout(200)
+        assert all(x[1] == "flat" for x in pl.evaluate(how)), phi
+    pl.click("#z-top")                                         # the map: straight down
     pl.wait_for_timeout(300)
-    assert pl.evaluate(f"({how})('pub')") == "flat"
-    pl.evaluate(f"({turn})(0.8)")
-    pl.wait_for_function(f"({how})('pub') === 'card'")
-    assert pl.evaluate(f"({how})('square')") == "flat"
+    assert all(x[1] == "flat" for x in pl.evaluate(how))
+    shot(page, "plastico-pictures-flat")
     assert not errors, errors
 
 

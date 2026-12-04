@@ -1,8 +1,7 @@
 // The 3D model: every scene a block on its floor (plates outside, rooms inside), every way a
 // curve between them, labels and badges in HTML on top. Skeleton mode shows the structure only;
-// Pictures mode lays each outdoor scene's picture on its plate and stands each indoor one's on
-// its room like a postcard; seen from above (the map view, or the camera turned to look down) every
-// picture lies on its own block. Renders only when something changed.
+// Pictures mode lays each scene's picture flat on the top face of its own block (cropped to fill it, never
+// stretched), whatever its kind or size, from every angle. Renders only when something changed.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
@@ -59,7 +58,6 @@ export class View3D {
     this.objs = new Map(); this.pairObjs = new Map(); this.lineMats = new Set(); this.textures = new Map();
     this.raycaster = new THREE.Raycaster();
     this.top = false; this.dirty = true; this.anim = null; this.drag = null; this.token = null;
-    this.above = false;       // looking down on the model (see lookingDown): every picture lies on its block
     this.data = null;
     this.readTheme();
     this.bindPointer();
@@ -144,11 +142,9 @@ export class View3D {
     const mats = [sideMat, sideMat, sideMat, sideMat, sideMat, sideMat];
     const geo = new THREE.BoxGeometry(w, h, d); geo.translate(0, h / 2, 0);
     const pic = ui.mode === 'pictures' ? this.data.pictureUrl(S) : null;
-    // A picture lies flat on its own block when the scene is outdoors, or is part of a group (it has scenes
-    // inside it, or sits inside one): a standing card there would cover the blocks of the group.
-    const grouped = !!S.parent || [...this.data.M.scenes.values()].some((q) => q.parent === S.id);
-    // Seen from above, a standing card would show only as a strip behind its room: every picture lies flat then.
-    const flat = !!pic && (S.kind === 'outside' || grouped || this.above);
+    // every picture lies flat on its own block's top face (a standing one covered the blocks behind it, and
+    // on a big room stood far taller than the room)
+    const flat = !!pic;
     let topMat = null;
     if (flat) {
       topMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: Math.max(faceOpacity, 0.75) });
@@ -173,31 +169,12 @@ export class View3D {
     const lab = new CSS2DObject(el);
     // Skeleton: the name stands on the block. With pictures: the name hangs just under the picture, never on it.
     if (flat) { lab.center.set(0.5, 0); lab.position.set(0, h + 0.02, d / 2); }
-    else if (pic) { lab.center.set(0.5, 0); lab.position.set(0, h + 0.1, -d / 2 + 0.05); }
     else { lab.center.set(0.5, 1); lab.position.set(0, h + 0.3, 0); }
     g.add(lab);
-    let card = null;
-    if (pic && !flat) {
-      // an indoor scene on its own: its picture stands like a postcard on the back edge of its block,
-      // as wide as the block, so it never leans over the blocks in front of it
-      const cw = w;
-      const cMat = new THREE.SpriteMaterial({ color: 0xffffff, transparent: true, opacity: st === 'game' ? 1 : 0.7, sizeAttenuation: true });
-      card = new THREE.Sprite(cMat);
-      card.center.set(0.5, 0);
-      card.scale.set(cw, cw * 9 / 16, 1);
-      card.position.set(0, h + 0.12, -d / 2);
-      card.userData.sceneId = S.id;
-      this.loadTexture(pic, (t) => {
-        cMat.map = t; cMat.needsUpdate = true;
-        const img = t.image; if (img && img.width) card.scale.set(cw, cw * img.height / img.width, 1);
-        this.dirty = true;
-      });
-      g.add(card);
-    }
     this.sceneG.add(g);
     const links = [...this.data.M.pairs.values()].filter((P) => P.a === S.id || P.b === S.id).length;
     const basePrio = (this.data.M.start === S.id ? 300 : 0) + ({ outside: 40, inside: 20, closeup: 0 }[S.kind] || 0) + links * 3 + ((this.data.M.steps.get(S.id) || []).length ? 5 : 0);
-    const o = { g, block, edges, card, lab, el, S, size: { w, d, h }, flat: flat ? { w, d, h } : null, mats: [sideMat, topMat, eMat, card && card.material].filter(Boolean), basePrio, prio: basePrio, lod: '', post: null };
+    const o = { g, block, edges, lab, el, S, size: { w, d, h }, flat: flat ? { w, d, h } : null, mats: [sideMat, topMat, eMat].filter(Boolean), basePrio, prio: basePrio, lod: '', post: null };
     this.setPost(o, S.floor);
     this.objs.set(S.id, o);
   }
@@ -553,7 +530,7 @@ export class View3D {
     const ndc = new THREE.Vector2(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
     this.raycaster.setFromCamera(ndc, this.camera);
     const blocks = [];
-    for (const o of this.objs.values()) { blocks.push(o.block); if (o.card) blocks.push(o.card); }
+    for (const o of this.objs.values()) blocks.push(o.block);
     const hitS = this.raycaster.intersectObjects(blocks, false)[0];
     if (hitS) return { type: 'scene', id: hitS.object.userData.sceneId };
     const picks = [...this.pairObjs.values()].map((p) => p.pick);
@@ -789,26 +766,12 @@ export class View3D {
       moving = true;
     }
     const changed = this.controls.update();
-    this.lookingDown();
     if (changed || this.dirty || moving) {
       this.renderer.render(this.scene, this.camera);
       this.css2d.render(this.scene, this.camera);
       this.declutter();
       this.dirty = false;
     }
-  }
-
-  // From above (the map view, or the camera turned until it looks nearly straight down) the indoor
-  // pictures lie on their rooms like the outdoor ones on their plates; tilted again, they stand up. The
-  // two angles differ so that a camera resting near the edge doesn't flip them back and forth.
-  lookingDown() {
-    if (!this.data || !this.data.ui || this.data.ui.mode !== 'pictures' || this.drag) return;
-    const off = this.camera.position.clone().sub(this.controls.target);
-    const phi = Math.acos(THREE.MathUtils.clamp(off.y / (off.length() || 1), -1, 1));
-    const above = this.top || phi < (this.above ? 0.42 : 0.32);
-    if (above === this.above) return;
-    this.above = above;
-    this.rebuild();
   }
 
   // Labels are HTML at a fixed size: where they would overlap, the more important one (selected,
@@ -825,17 +788,11 @@ export class View3D {
       const s = pts.map(proj).filter(Boolean); if (!s.length) return;
       placed.push([Math.min(...s.map((q) => q[0])), Math.min(...s.map((q) => q[1])), Math.max(...s.map((q) => q[0])), Math.max(...s.map((q) => q[1])), owner]);
     };
-    // the pictures: a standing card, or the picture on a block's top face
-    const right = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 0), up = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 1);
+    // the pictures, on the blocks' top faces
     for (const o of this.objs.values()) {
-      if (o.card && o.card.material.map) {
-        const b = o.card.getWorldPosition(new THREE.Vector3()), sx = o.card.scale.x / 2, sy = o.card.scale.y;
-        boxOf([b.clone().addScaledVector(right, -sx), b.clone().addScaledVector(right, sx),
-          b.clone().addScaledVector(right, -sx).addScaledVector(up, sy), b.clone().addScaledVector(right, sx).addScaledVector(up, sy)], o.S.id);
-      } else if (o.flat) {
-        const { w, d, h } = o.flat, c = o.g.position;
-        boxOf([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => new THREE.Vector3(c.x + i * w / 2, c.y + h, c.z + j * d / 2)), o.S.id);
-      }
+      if (!o.flat) continue;
+      const { w, d, h } = o.flat, c = o.g.position;
+      boxOf([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => new THREE.Vector3(c.x + i * w / 2, c.y + h, c.z + j * d / 2)), o.S.id);
     }
     // the badges on the ways, where the browser put them
     const host = this.labels.getBoundingClientRect();
@@ -886,6 +843,45 @@ export class View3D {
       }
       if (it.o.tucked !== tucked) { it.o.el.classList.toggle('tucked', tucked); it.o.tucked = tucked; }
     }
+  }
+
+  // --- for the suite's mascots (web/shared/mascots/modules.js): read only, nothing here changes the view ---
+  // Each scene's top face as it is on screen now: its four corners in the page's CSS pixels, in the order u, v =
+  // (0,0) (w,0) (w,d) (0,d) with u along x and v along z in world units; how many pixels a unit takes there and how
+  // far it is from the camera. Faces partly behind the camera are left out. phi: the camera's angle from straight down.
+  mascotSurfaces() {
+    const r = this.renderer.domElement.getBoundingClientRect(), v = new THREE.Vector3(), out = [];
+    const off = this.camera.position.clone().sub(this.controls.target);
+    const phi = Math.acos(THREE.MathUtils.clamp(off.y / (off.length() || 1), -1, 1));
+    this.camera.updateMatrixWorld();
+    for (const [id, o] of this.objs) {
+      const { w, d, h } = o.size, p = o.g.position, y = p.y + h, corners = [];
+      for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+        v.set(p.x + (i * w) / 2, y, p.z + (j * d) / 2).project(this.camera);
+        if (v.z > 1 || v.z < -1) break;
+        corners.push([r.left + ((v.x + 1) / 2) * r.width, r.top + ((1 - v.y) / 2) * r.height]);
+      }
+      if (corners.length < 4) continue;
+      let a = 0;
+      for (let k = 0; k < 4; k++) a += corners[k][0] * corners[(k + 1) % 4][1] - corners[(k + 1) % 4][0] * corners[k][1];
+      const dist = this.camera.position.distanceTo(v.set(p.x, y, p.z));
+      out.push({ id, corners, w, d, ppu: Math.sqrt(Math.abs(a / 2) / (w * d)), dist });
+    }
+    return { phi, top: this.top, box: { x: r.left, y: r.top, w: r.width, h: r.height }, scenes: out };
+  }
+
+  // Whether the spot (u, v) on a scene's top face is hidden from the camera by another block or picture.
+  mascotHidden(id, u, v) {
+    const o = this.objs.get(id);
+    if (!o) return false;
+    const { w, d, h } = o.size, p = o.g.position;
+    const at = new THREE.Vector3(p.x - w / 2 + u, p.y + h + 0.02, p.z - d / 2 + v);
+    const dir = at.clone().sub(this.camera.position), dist = dir.length();
+    this.raycaster.set(this.camera.position, dir.normalize());
+    const blocks = [];
+    for (const x of this.objs.values()) if (x !== o) blocks.push(x.block);
+    const hit = this.raycaster.intersectObjects(blocks, false)[0];
+    return !!hit && hit.distance < dist - 0.05;
   }
 
   screenshot() {

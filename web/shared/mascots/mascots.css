@@ -3,7 +3,10 @@
 .mascots{position:fixed;inset:0;z-index:35;pointer-events:none;overflow:hidden;contain:strict}
 .mascots[hidden]{display:none}
 .mascot-defs{position:absolute;width:0;height:0}
-.mascot{position:absolute;left:0;top:0;pointer-events:none;will-change:transform}
+.mascot-bits{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;image-rendering:pixelated}
+.mascot{position:absolute;left:0;top:0;pointer-events:none;will-change:transform;transform-origin:0 0;transition:opacity .25s}
+.mascot.behind{opacity:.28}
+.mascot.offstage{opacity:0}
 .mascot-svg{display:block;overflow:visible;pointer-events:none}
 .mascot-hit{pointer-events:visiblePainted;cursor:grab}
 .mascot.dragging .mascot-hit{cursor:grabbing}
@@ -20,7 +23,7 @@
 .mascot-bubble[hidden]{display:none}
 @keyframes mascot-pop{from{opacity:0;scale:.8}to{opacity:1;scale:1}}
 
-.mascot-trail{position:absolute;left:0;top:0;width:7px;height:3px;border-radius:2px;background:rgba(60,194,174,.55);pointer-events:none;animation:mascot-fade 4s linear forwards}
+.mascot-trail{position:absolute;left:0;top:0;width:7px;height:3px;border-radius:2px;background:var(--mascot-trail);pointer-events:none;animation:mascot-fade 4s linear forwards}
 @keyframes mascot-fade{to{opacity:0}}
 
 .mascot-fx text{font:700 16px Arial,sans-serif;fill:var(--c-line,#14202A)}
@@ -62,3 +65,8 @@
 .mascot-name{flex:1;min-width:120px}
 .mascot-sel{max-width:170px}
 .mascot-empty{color:var(--muted,#5D6D79);font-size:13px}
+.mascot-palettes{flex-wrap:wrap}
+.mascot-pal{display:inline-flex;align-items:center;gap:7px}
+.mascot-swatch{display:inline-flex;border:1px solid var(--line,#C6D0D7);border-radius:4px;overflow:hidden}
+.mascot-swatch i{display:block;width:9px;height:14px}
+.mascot-lead{font-size:11.5px;font-weight:600;color:var(--muted,#5D6D79);padding:2px 8px;border:1px solid var(--line,#C6D0D7);border-radius:99px}

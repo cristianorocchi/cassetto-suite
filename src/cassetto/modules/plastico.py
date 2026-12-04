@@ -893,9 +893,21 @@ class PlasticoModule(Module):
                         **({"modes": ["remove", "nowhere"]} if c["op"] == "remove_exit" else {})})
         return {"game": b["world"].get("godot", ""), "game_error": b["game_error"],
                 "connector": cap.get("connector"), "build": cap.get("build"), "changes": out,
-                "plan_only": b["plan_only"], "last_build": b["last_build"],
+                "plan_only": b["plan_only"], "done_in_game": b.get("done_in_game", []), "last_build": b["last_build"],
                 **({} if out else {"note": "Nothing to build: the game has everything the plan has that its connector can make."
                                    if on else cap["build"]["reason"]})}
+
+    def _t_mark_done(self, a: dict) -> dict:
+        """Plan-only items (locks, when ways and scenes are open) the game already does: marked done, or not."""
+        ids = [str(i) for i in (a.get("ids") or [])]
+        if not ids:
+            raise ValueError("Give ids: plan-only items from world_pending_build (plan_only, or done_in_game to unmark).")
+        done = bool(a.get("done", True))
+        game = pserver.world_bundle(WORLD)["game"]
+        self._edit_world(lambda w: apply.mark_done(w, game, ids, done))
+        b = pserver.world_bundle(WORLD)
+        return {"marked": ids, "done": done, "plan_only": [x["id"] for x in b["plan_only"]],
+                "done_in_game": [x["id"] for x in b.get("done_in_game", [])]}
 
     def _t_build(self, a: dict) -> dict:
         b = pserver.world_bundle(WORLD, fresh=True)
@@ -1071,6 +1083,11 @@ class PlasticoModule(Module):
                  "plan's idea|ready). plan_only: what stays a plan because no game file holds it (locks, states a scene or "
                  "way is open in). build: whether the connector builds into this game at all, and why not.",
                  schema(), self._t_changes, read_only=True),
+            Tool("world_mark_done", "Marks plan-only items (ids from world_pending_build's plan_only: locks, the states a way or "
+                 "scene is open in) as done in the game, made there by hand, so they leave the plan-only list (done_in_game). "
+                 "done: false puts them back. A mark lapses when the item changes (another key, other states). Only when the "
+                 "game really does it: check its code or its test first.",
+                 schema({"ids": A, "done": {"type": "boolean"}}), self._t_mark_done),
             Tool("world_build", "Builds the plan into the linked game: makes the chosen changes (ids from world_pending_build; "
                  "none: every one that is ready). Only a connector that knows how the game makes scenes builds. Every file it "
                  "replaces is backed up, and world_undo_build takes the last build back. The game's editor must be closed. "
@@ -1100,6 +1117,7 @@ class PlasticoModule(Module):
             "world_smoke_test": ("Ran the game's test", "action"), "world_undo": ("Undid a change", ""),
             "world_redo": ("Redid a change", ""), "world_game_ids": ("Read the game's items and flags", ""),
             "world_pending_build": ("Checked what a build would change", ""),
+            "world_mark_done": ("Marked plan-only items done in the game", ""),
             "world_build": ("Built into the game", ""), "world_undo_build": ("Undid the last build", ""),
             "world_refresh_from_game": ("Read the game again", ""), "world_link": ("Changed the game link", "connector"),
             "world_guess_mapping": ("Guessed a mapping for the game", "")})

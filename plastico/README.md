@@ -10,13 +10,9 @@ It opens in its own window at http://127.0.0.1:8766/. Closing the terminal windo
 
 ## What you see
 
-- **Skeleton / Pictures.** Skeleton shows the structure only. Pictures lays each outdoor scene's
-  picture on its plate and stands each indoor scene's picture on the back edge of its room, using the
-  game's own art for the state on screen (a phase of the game). A scene with scenes inside it, and a scene inside another,
-  lays its picture flat on its own block, so the pictures of a group never cover each other. Seen from
-  above (Map view, or the camera turned to look nearly straight down), every picture lies flat on its
-  block, the indoor rooms' too; tilted again, those stand back up. Pictures
-  keep their proportions (cropped to fit, never stretched). Scenes not in the game yet can get a
+- **Skeleton / Pictures.** Skeleton shows the structure only. Pictures lays each scene's picture flat on
+  the top face of its own block, whatever its kind or size (cropped to fill the face, never stretched), using the
+  game's own art for the state on screen (a phase of the game), so pictures never cover each other. Scenes not in the game yet can get a
   sketch: drop it on the scene's panel.
 - **Names.** Each scene's name sits under its picture. Where names would cover a picture, a badge or
   each other, the less important one shrinks to its name only, then to a dot that opens on hover.

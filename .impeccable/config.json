@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "web/shared/retro.css"
+        ],
+        "createdAt": "2026-11-30T14:16:00.100Z",
+        "reason": "The user asked to implement the retro designs they picked (Neon Arcade, Phosphor, Pocket LCD): CRT and neon glow is those themes' period look, only under their data-theme and turned off by Settings › Retro themes › Screen effects"
+      },
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "web/shell/index.html"
+        ],
+        "createdAt": "2026-11-30T14:16:00.103Z",
+        "reason": "The user asked to implement the retro designs they picked (Neon Arcade, Phosphor, Pocket LCD): CRT and neon glow is those themes' period look, only under their data-theme and turned off by Settings › Retro themes › Screen effects"
+      }
+    ]
+  }
+}
